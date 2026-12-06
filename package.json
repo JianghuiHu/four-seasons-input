@@ -1,0 +1,40 @@
+{
+  "name": "four-seasons-input",
+  "version": "1.0.0",
+  "description": "四季动态特效 AI 输入框引擎（支持 Antigravity 无侵入挂载与 Web 演示）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode playground",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build --mode bundle",
+    "build:bundle": "vite build --mode bundle",
+    "build:playground": "vite build --mode playground",
+    "patch:install": "node scripts/antigravity-patch.mjs install",
+    "patch:uninstall": "node scripts/antigravity-patch.mjs uninstall",
+    "patch:status": "node scripts/antigravity-patch.mjs status",
+    "preview": "vite preview --outDir dist-playground"
+  },
+  "keywords": [
+    "antigravity",
+    "ai-ui",
+    "canvas",
+    "particles",
+    "seasons",
+    "theme-engine",
+    "electron"
+  ],
+  "author": "JianghuiHu <https://github.com/JianghuiHu>",
+  "homepage": "https://jianghuihu.github.io/four-seasons-input/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JianghuiHu/four-seasons-input.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JianghuiHu/four-seasons-input/issues"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
+  }
+}
