@@ -85,6 +85,34 @@ function isAntigravityRunning() {
   return false;
 }
 
+function runNpm(npmArgs, cwd) {
+  const isWin = process.platform === 'win32';
+  const cmd = isWin ? 'cmd.exe' : 'npm';
+  const fullArgs = isWin ? ['/c', 'npm', ...npmArgs] : npmArgs;
+  execFileSync(cmd, fullArgs, { cwd, stdio: 'inherit' });
+}
+
+function ensureBundleBuilt() {
+  if (fs.existsSync(BUNDLE_PATH)) return;
+  const pkgPath = path.join(PROJECT_ROOT, 'package.json');
+  if (!fs.existsSync(pkgPath)) {
+    console.error(`[错误] 未找到打包产物: ${BUNDLE_PATH}`);
+    process.exit(1);
+  }
+  console.log('[准备] 未检测到 dist/four-seasons-inject.iife.js（你可能下载了源码包），正在自动构建...');
+  if (!fs.existsSync(path.join(PROJECT_ROOT, 'node_modules'))) {
+    console.log('[准备] 首次构建，正在安装依赖 (npm install)...');
+    runNpm(['install'], PROJECT_ROOT);
+  }
+  console.log('[准备] 正在打包注入脚本 (npm run build:bundle)...');
+  runNpm(['run', 'build:bundle'], PROJECT_ROOT);
+  if (!fs.existsSync(BUNDLE_PATH)) {
+    console.error(`[错误] 自动构建完成但仍未找到产物: ${BUNDLE_PATH}`);
+    process.exit(1);
+  }
+  console.log('[准备] 自动构建成功，继续执行注入...\n');
+}
+
 function runAsar(asarArgs, cwd) {
   const isWin = process.platform === 'win32';
   const cmd = isWin ? 'cmd.exe' : 'npx';
@@ -188,11 +216,7 @@ function main() {
   }
 
   if (command === 'install') {
-    if (!fs.existsSync(BUNDLE_PATH)) {
-      console.error(`[错误] 未找到打包产物: ${BUNDLE_PATH}`);
-      console.error('请先运行 npm run build:bundle 生成 dist/four-seasons-inject.iife.js');
-      process.exit(1);
-    }
+    ensureBundleBuilt();
     if (!fs.existsSync(fsBackupPath)) {
       fs.copyFileSync(asarPath, fsBackupPath);
       console.log(`[备份] 已创建注入前备份: ${fsBackupPath}（未改动原版 app.asar.bak）`);

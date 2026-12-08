@@ -1,6 +1,6 @@
 {
   "name": "four-seasons-input",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "四季动态特效 AI 输入框引擎（支持 Antigravity 无侵入挂载与 Web 演示）",
   "type": "module",
   "scripts": {

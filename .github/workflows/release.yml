@@ -29,6 +29,7 @@ jobs:
           cp dist/four-seasons-inject.iife.js "${STAGE}/dist/"
           cp scripts/antigravity-patch.mjs "${STAGE}/scripts/"
           cp 安装到Antigravity.bat 从Antigravity卸载.bat "${STAGE}/"
+          sed -i 's/\r$//; s/$/\r/' "${STAGE}/安装到Antigravity.bat" "${STAGE}/从Antigravity卸载.bat"
           cp 安装到Antigravity.command 从Antigravity卸载.command "${STAGE}/"
           chmod +x "${STAGE}/安装到Antigravity.command" "${STAGE}/从Antigravity卸载.command"
           cp README.md LICENSE "${STAGE}/"

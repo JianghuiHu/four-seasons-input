@@ -1,0 +1,6 @@
+# Ensure Windows batch scripts always use CRLF so cmd.exe never misparses UTF-8 lines
+*.bat text eol=crlf
+
+# Ensure macOS / shell scripts always use LF
+*.command text eol=lf
+*.sh text eol=lf
