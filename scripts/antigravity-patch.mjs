@@ -148,6 +148,7 @@ function buildInjectedBlock(iifeCode) {
     "      if (contextBridge && typeof contextBridge.exposeInMainWorld === 'function') {",
     "        contextBridge.exposeInMainWorld('__FOUR_SEASONS_CTRL__', {",
     "          setSeason: (s) => window.__FOUR_SEASONS__?.setSeason(s),",
+    "          setChristmasVariant: (v) => window.__FOUR_SEASONS__?.setChristmasVariant(v),",
     "          updateOptions: (o) => window.__FOUR_SEASONS__?.updateOptions(o),",
     "          setThinking: (b) => window.__FOUR_SEASONS__?.setThinking(b),",
     "          resetTopEdge: () => window.__FOUR_SEASONS__?.resetTopEdge(),",
@@ -271,7 +272,7 @@ function main() {
         : '[成功] Four-Seasons AI Input 已卸载！现在可以重新启动 Antigravity。'
     );
     if (command === 'install') {
-      console.log("提示：打开 DevTools 控制台后可调用 __FOUR_SEASONS_CTRL__.setSeason('spring'|'summer'|'autumn'|'winter') 切换季节。");
+      console.log("提示：打开 DevTools 控制台后可调用 __FOUR_SEASONS_CTRL__.setSeason('spring'|'summer'|'autumn'|'winter'|'christmas') 或 setChristmasVariant('pine'|'hearth'|'starfall'|'aurora') 切换主题。");
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

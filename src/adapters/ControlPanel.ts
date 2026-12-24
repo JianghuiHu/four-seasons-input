@@ -1,10 +1,16 @@
 import type { EngineConfig } from '../themes/types';
+import {
+  CHRISTMAS_VARIANT_ORDER,
+  CHRISTMAS_VARIANTS,
+  type ChristmasVariant,
+} from '../themes/christmas';
 import type { SeasonKey } from './AntigravityAdapter';
 
 export type LangKey = 'zh' | 'en' | 'ja';
 
 export interface SavedPrefs {
   season?: SeasonKey;
+  christmasVariant?: ChristmasVariant;
   lang: LangKey;
   densityScale: number;
   baseWind: number;
@@ -18,6 +24,7 @@ export interface SavedPrefs {
 export const STORAGE_KEY = 'four_seasons_ai_input_prefs_v1';
 
 export const DEFAULT_PREFS: SavedPrefs = {
+  christmasVariant: 'pine',
   lang: 'zh',
   densityScale: 1.0,
   baseWind: 0.3,
@@ -32,6 +39,8 @@ interface I18nDict {
   enabledOn: string;
   enabledOff: string;
   seasons: Record<SeasonKey, { short: string; label: string }>;
+  christmasSubLabel: string;
+  christmasVariants: Record<ChristmasVariant, { short: string; label: string }>;
   density: string;
   wind: string;
   texture: string;
@@ -65,6 +74,14 @@ const I18N: Record<LangKey, I18nDict> = {
       summer: { short: '夏', label: '夏 · 阵雨' },
       autumn: { short: '秋', label: '秋 · 落叶' },
       winter: { short: '冬', label: '冬 · 寒霜' },
+      christmas: { short: '圣诞', label: '圣诞 · 暗夜限定' },
+    },
+    christmasSubLabel: '圣诞氛围',
+    christmasVariants: {
+      pine: { short: '松灯', label: '圣诞松灯' },
+      hearth: { short: '暖炉', label: '暖炉姜饼' },
+      starfall: { short: '星雪', label: '平安星雪' },
+      aurora: { short: '极光', label: '极光驯鹿' },
     },
     density: '粒子密度',
     wind: '风速',
@@ -97,6 +114,14 @@ const I18N: Record<LangKey, I18nDict> = {
       summer: { short: 'Summer', label: 'Summer · Rain' },
       autumn: { short: 'Autumn', label: 'Autumn · Leaves' },
       winter: { short: 'Winter', label: 'Winter · Frost' },
+      christmas: { short: 'Xmas', label: 'Christmas · Limited' },
+    },
+    christmasSubLabel: 'Christmas Mood',
+    christmasVariants: {
+      pine: { short: 'Pine', label: 'Pine & Lights' },
+      hearth: { short: 'Hearth', label: 'Warm Hearth' },
+      starfall: { short: 'Starfall', label: 'Silent Starfall' },
+      aurora: { short: 'Aurora', label: 'Aurora Night' },
     },
     density: 'Particle Density',
     wind: 'Wind Speed',
@@ -129,6 +154,14 @@ const I18N: Record<LangKey, I18nDict> = {
       summer: { short: '夏', label: '夏 · 夕立' },
       autumn: { short: '秋', label: '秋 · 落葉' },
       winter: { short: '冬', label: '冬 · 寒霜' },
+      christmas: { short: '聖夜', label: '聖夜 · 限定' },
+    },
+    christmasSubLabel: 'クリスマス演出',
+    christmasVariants: {
+      pine: { short: '松灯', label: 'もみの木灯り' },
+      hearth: { short: '暖炉', label: '暖炉とジンジャー' },
+      starfall: { short: '星雪', label: '聖夜の星雪' },
+      aurora: { short: '極光', label: 'オーロラ聖夜' },
     },
     density: 'パーティクル密度',
     wind: '風速',
@@ -159,9 +192,10 @@ const SEASON_ICONS: Record<SeasonKey, string> = {
   summer: '🌧️',
   autumn: '🍁',
   winter: '❄️',
+  christmas: '🎄',
 };
 
-const SEASON_ORDER: SeasonKey[] = ['spring', 'summer', 'autumn', 'winter'];
+const SEASON_ORDER: SeasonKey[] = ['spring', 'summer', 'autumn', 'winter', 'christmas'];
 const LANG_ORDER: { key: LangKey; label: string }[] = [
   { key: 'zh', label: '中文' },
   { key: 'en', label: 'EN' },
@@ -175,9 +209,14 @@ export function loadSavedPrefs(): SavedPrefs {
     const parsed = JSON.parse(raw) as Partial<SavedPrefs>;
     return {
       season:
-        parsed.season && ['spring', 'summer', 'autumn', 'winter'].includes(parsed.season)
+        parsed.season && ['spring', 'summer', 'autumn', 'winter', 'christmas'].includes(parsed.season)
           ? parsed.season
           : undefined,
+      christmasVariant:
+        parsed.christmasVariant &&
+        CHRISTMAS_VARIANT_ORDER.includes(parsed.christmasVariant)
+          ? parsed.christmasVariant
+          : DEFAULT_PREFS.christmasVariant,
       lang:
         parsed.lang && ['zh', 'en', 'ja'].includes(parsed.lang)
           ? parsed.lang
@@ -225,8 +264,10 @@ export function savePrefs(prefs: SavedPrefs): void {
 
 export interface ControlPanelCallbacks {
   initialSeason: SeasonKey;
+  initialChristmasVariant?: ChristmasVariant;
   initialPrefs: SavedPrefs;
   onSeasonChange: (season: SeasonKey) => void;
+  onChristmasVariantChange?: (variant: ChristmasVariant) => void;
   onOptionsChange: (opts: Partial<EngineConfig>) => void;
   onResetTopEdge: () => string;
   onThinkingChange: (active: boolean) => void;
@@ -236,13 +277,20 @@ export interface ControlPanelCallbacks {
 
 export interface ControlPanelHandle {
   syncSeason: (season: SeasonKey) => void;
+  syncChristmasVariant: (variant: ChristmasVariant) => void;
   syncOptions: (opts: Partial<EngineConfig>) => void;
   destroy: () => void;
 }
 
 export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandle {
   let currentSeason: SeasonKey = cb.initialSeason;
-  let prefs: SavedPrefs = { ...cb.initialPrefs, season: currentSeason };
+  let currentChristmasVariant: ChristmasVariant =
+    cb.initialChristmasVariant ?? cb.initialPrefs.christmasVariant ?? 'pine';
+  let prefs: SavedPrefs = {
+    ...cb.initialPrefs,
+    season: currentSeason,
+    christmasVariant: currentChristmasVariant,
+  };
   let isOpen = false;
   let isThinking = false;
   let thinkingTimer: number | undefined;
@@ -371,6 +419,68 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
         color: #ffffff;
         font-weight: 600;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      }
+      .fs-season-btn[data-season="christmas"] {
+        grid-column: 1 / -1;
+        border-color: rgba(253, 224, 152, 0.16);
+        background: linear-gradient(90deg, rgba(22, 82, 56, 0.22), rgba(146, 64, 52, 0.16));
+      }
+      .fs-season-btn[data-season="christmas"]:hover {
+        border-color: rgba(253, 224, 152, 0.34);
+        background: linear-gradient(90deg, rgba(22, 101, 68, 0.34), rgba(168, 72, 58, 0.24));
+      }
+      .fs-season-btn[data-season="christmas"].active {
+        border-color: rgba(253, 224, 152, 0.48);
+        background: linear-gradient(90deg, rgba(22, 114, 76, 0.42), rgba(185, 76, 60, 0.3));
+        color: #fef3c7;
+        box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.28);
+      }
+      .fs-sub-wrap {
+        display: none;
+        flex-direction: column;
+        gap: 5px;
+        padding: 7px 8px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(253, 224, 152, 0.12);
+      }
+      .fs-sub-wrap.open {
+        display: flex;
+      }
+      .fs-sub-label {
+        font-size: 10.5px;
+        color: #cbd5e1;
+        opacity: 0.78;
+      }
+      .fs-sub-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 5px;
+      }
+      .fs-sub-btn {
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(255, 255, 255, 0.035);
+        color: #cbd5e1;
+        border-radius: 8px;
+        padding: 4.5px 6px;
+        font-size: 11px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        transition: all 0.16s ease;
+        white-space: nowrap;
+      }
+      .fs-sub-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+      }
+      .fs-sub-btn.active {
+        background: rgba(253, 224, 152, 0.16);
+        border-color: rgba(253, 224, 152, 0.38);
+        color: #fef3c7;
+        font-weight: 600;
       }
       .fs-field {
         display: flex;
@@ -544,6 +654,19 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
           ).join('')}
         </div>
 
+        <div class="fs-sub-wrap ${currentSeason === 'christmas' ? 'open' : ''}" id="fsChristmasSubWrap">
+          <span class="fs-sub-label" id="fsChristmasSubLabel"></span>
+          <div class="fs-sub-grid" id="fsChristmasSubGrid">
+            ${CHRISTMAS_VARIANT_ORDER.map(
+              (v) => `
+              <button type="button" class="fs-sub-btn ${v === currentChristmasVariant ? 'active' : ''}" data-xmas="${v}">
+                <span>${CHRISTMAS_VARIANTS[v].icon}</span>
+                <span data-xmas-text="${v}"></span>
+              </button>`
+            ).join('')}
+          </div>
+        </div>
+
         <div class="fs-field">
           <div class="fs-field-head">
             <span class="fs-label" id="fsDensityLabel"></span>
@@ -645,7 +768,23 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
   const shortcutHint = shadow.getElementById('fsShortcutHint') as HTMLSpanElement;
   const resetDefaultBtn = shadow.getElementById('fsResetDefaultBtn') as HTMLButtonElement;
   const seasonBtns = Array.from(shadow.querySelectorAll<HTMLButtonElement>('.fs-season-btn'));
+  const xmasSubWrap = shadow.getElementById('fsChristmasSubWrap') as HTMLDivElement;
+  const xmasSubLabel = shadow.getElementById('fsChristmasSubLabel') as HTMLSpanElement;
+  const xmasBtns = Array.from(shadow.querySelectorAll<HTMLButtonElement>('.fs-sub-btn'));
   const langBtns = Array.from(shadow.querySelectorAll<HTMLButtonElement>('.fs-lang-btn'));
+
+  function getActivePillIcon(): string {
+    return currentSeason === 'christmas'
+      ? CHRISTMAS_VARIANTS[currentChristmasVariant].icon
+      : SEASON_ICONS[currentSeason];
+  }
+
+  function getActivePillText(): string {
+    const d = t();
+    return currentSeason === 'christmas'
+      ? d.christmasVariants[currentChristmasVariant].short
+      : d.seasons[currentSeason].short;
+  }
 
   function applyLanguageUI() {
     const d = t();
@@ -662,11 +801,17 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
     shortcutHint.textContent = d.shortcutHint;
     resetDefaultBtn.textContent = d.resetDefaults;
     pill.title = d.pillTitle;
-    pillLabel.textContent = d.seasons[currentSeason].short;
+    pillIcon.textContent = getActivePillIcon();
+    pillLabel.textContent = getActivePillText();
+    xmasSubLabel.textContent = d.christmasSubLabel;
 
     for (const key of SEASON_ORDER) {
       const span = shadow.querySelector<HTMLSpanElement>(`[data-season-text="${key}"]`);
       if (span) span.textContent = d.seasons[key].label;
+    }
+    for (const v of CHRISTMAS_VARIANT_ORDER) {
+      const span = shadow.querySelector<HTMLSpanElement>(`[data-xmas-text="${v}"]`);
+      if (span) span.textContent = d.christmasVariants[v].label;
     }
     langBtns.forEach((b) => {
       b.classList.toggle('active', b.dataset.lang === prefs.lang);
@@ -685,11 +830,24 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
   function applySeasonUI(season: SeasonKey) {
     currentSeason = season;
     prefs.season = season;
-    pillIcon.textContent = SEASON_ICONS[season];
-    pillLabel.textContent = t().seasons[season].short;
+    pillIcon.textContent = getActivePillIcon();
+    pillLabel.textContent = getActivePillText();
     seasonBtns.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.season === season);
     });
+    xmasSubWrap.classList.toggle('open', season === 'christmas');
+  }
+
+  function applyChristmasVariantUI(variant: ChristmasVariant) {
+    currentChristmasVariant = variant;
+    prefs.christmasVariant = variant;
+    xmasBtns.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.xmas === variant);
+    });
+    if (currentSeason === 'christmas') {
+      pillIcon.textContent = getActivePillIcon();
+      pillLabel.textContent = getActivePillText();
+    }
   }
 
   function applyOptionsUI(opts: Partial<EngineConfig>) {
@@ -802,7 +960,27 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
       applySeasonUI(next);
       savePrefs(prefs);
       cb.onSeasonChange(next);
-      showToast(t().toastSwitched(SEASON_ICONS[next], t().seasons[next].label));
+      if (next === 'christmas') {
+        const vMeta = CHRISTMAS_VARIANTS[currentChristmasVariant];
+        showToast(t().toastSwitched(vMeta.icon, t().christmasVariants[currentChristmasVariant].label));
+      } else {
+        showToast(t().toastSwitched(SEASON_ICONS[next], t().seasons[next].label));
+      }
+    });
+  });
+
+  // 圣诞子氛围切换按钮
+  xmasBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const variant = btn.dataset.xmas as ChristmasVariant;
+      if (!variant || !CHRISTMAS_VARIANTS[variant]) return;
+      applySeasonUI('christmas');
+      applyChristmasVariantUI(variant);
+      savePrefs(prefs);
+      cb.onChristmasVariantChange?.(variant);
+      showToast(
+        t().toastSwitched(CHRISTMAS_VARIANTS[variant].icon, t().christmasVariants[variant].label)
+      );
     });
   });
 
@@ -894,7 +1072,7 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
     showToast(t().toastDefaults);
   });
 
-  // 快捷键 Ctrl + Alt + S 循环切换季节
+  // 快捷键 Ctrl + Alt + S 循环切换季节；Ctrl + Alt + C 切换圣诞子氛围
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.ctrlKey && e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
       e.preventDefault();
@@ -903,7 +1081,27 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
       applySeasonUI(next);
       savePrefs(prefs);
       cb.onSeasonChange(next);
-      showToast(t().toastSwitched(SEASON_ICONS[next], t().seasons[next].label));
+      if (next === 'christmas') {
+        showToast(
+          t().toastSwitched(
+            CHRISTMAS_VARIANTS[currentChristmasVariant].icon,
+            t().christmasVariants[currentChristmasVariant].label
+          )
+        );
+      } else {
+        showToast(t().toastSwitched(SEASON_ICONS[next], t().seasons[next].label));
+      }
+    } else if (e.ctrlKey && e.altKey && !e.shiftKey && e.key.toLowerCase() === 'c') {
+      e.preventDefault();
+      const idx = CHRISTMAS_VARIANT_ORDER.indexOf(currentChristmasVariant);
+      const nextVar = CHRISTMAS_VARIANT_ORDER[(idx + 1) % CHRISTMAS_VARIANT_ORDER.length];
+      applySeasonUI('christmas');
+      applyChristmasVariantUI(nextVar);
+      savePrefs(prefs);
+      cb.onChristmasVariantChange?.(nextVar);
+      showToast(
+        t().toastSwitched(CHRISTMAS_VARIANTS[nextVar].icon, t().christmasVariants[nextVar].label)
+      );
     }
   };
   window.addEventListener('keydown', onKeyDown);
@@ -911,6 +1109,10 @@ export function createControlPanel(cb: ControlPanelCallbacks): ControlPanelHandl
   return {
     syncSeason(season: SeasonKey) {
       applySeasonUI(season);
+      savePrefs(prefs);
+    },
+    syncChristmasVariant(variant: ChristmasVariant) {
+      applyChristmasVariantUI(variant);
       savePrefs(prefs);
     },
     syncOptions(opts: Partial<EngineConfig>) {

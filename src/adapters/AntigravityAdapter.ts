@@ -1,6 +1,6 @@
 import { SeasonsEngine } from '../core/Engine';
-import type { EngineConfig } from '../themes/types';
-import { BUILTIN_THEMES } from '../index';
+import type { EngineConfig, ThemePlugin } from '../themes/types';
+import { BUILTIN_THEMES, CHRISTMAS_THEMES, type ChristmasVariant } from '../index';
 import {
   createControlPanel,
   loadSavedPrefs,
@@ -10,8 +10,10 @@ import {
 export type SeasonKey = keyof typeof BUILTIN_THEMES;
 
 export interface AntigravityMountOptions extends Partial<EngineConfig> {
-  /** 指定季节，默认优先读取本地记忆，否则按当前月份自动匹配 */
+  /** 指定季节/主题，默认优先读取本地记忆，否则按当前日期自动匹配（12/20-12/26 自动启用圣诞限定） */
   season?: SeasonKey | 'auto';
+  /** 圣诞主题子氛围：'pine' | 'hearth' | 'starfall' | 'aurora' */
+  christmasVariant?: ChristmasVariant;
   /** 自定义输入框容器选择器 */
   selector?: string;
   /** 是否显示可操控悬浮按钮与参数面板，默认 true */
@@ -36,10 +38,19 @@ const NATIVE_SNOW_STYLE_ID = 'four-seasons-hide-native-snow-style';
 
 export function detectSeasonByMonth(date = new Date()): SeasonKey {
   const m = date.getMonth() + 1;
+  const d = date.getDate();
+  if (m === 12 && d >= 20 && d <= 26) return 'christmas';
   if (m >= 3 && m <= 5) return 'spring';
   if (m >= 6 && m <= 8) return 'summer';
   if (m >= 9 && m <= 11) return 'autumn';
   return 'winter';
+}
+
+function resolveTheme(season: SeasonKey, christmasVariant: ChristmasVariant): ThemePlugin {
+  if (season === 'christmas') {
+    return CHRISTMAS_THEMES[christmasVariant] || CHRISTMAS_THEMES.pine;
+  }
+  return BUILTIN_THEMES[season];
 }
 
 function isVisibleInputRect(rect: DOMRect): boolean {
@@ -212,6 +223,7 @@ function setHideNativeSnow(hide: boolean): void {
 export interface MountedController {
   engine: SeasonsEngine;
   setSeason: (season: SeasonKey) => void;
+  setChristmasVariant: (variant: ChristmasVariant) => void;
   updateOptions: (opts: Partial<EngineConfig>) => void;
   setThinking: (thinking: boolean) => void;
   resetTopEdge: () => string;
@@ -225,10 +237,12 @@ export function mountAntigravity(options: AntigravityMountOptions = {}): Mounted
   }
 
   const saved = loadSavedPrefs();
-  const seasonKey: SeasonKey =
+  let currentSeasonKey: SeasonKey =
     options.season && options.season !== 'auto'
       ? options.season
       : saved.season ?? detectSeasonByMonth();
+  let currentChristmasVariant: ChristmasVariant =
+    options.christmasVariant ?? saved.christmasVariant ?? 'pine';
 
   const initialDensity = options.densityScale ?? saved.densityScale;
   const initialWind = options.baseWind ?? saved.baseWind;
@@ -299,8 +313,9 @@ export function mountAntigravity(options: AntigravityMountOptions = {}): Mounted
 
   const attachToTarget = (shell: HTMLElement) => {
     currentShell = shell;
+    const initialTheme = resolveTheme(currentSeasonKey, currentChristmasVariant);
     engine = new SeasonsEngine(shell, {
-      theme: BUILTIN_THEMES[seasonKey],
+      theme: initialTheme,
       densityScale: initialDensity,
       baseWind: initialWind,
       textureOpacity: initialTexture,
@@ -317,10 +332,12 @@ export function mountAntigravity(options: AntigravityMountOptions = {}): Mounted
 
     if (options.showControls !== false) {
       panel = createControlPanel({
-        initialSeason: seasonKey,
+        initialSeason: currentSeasonKey,
+        initialChristmasVariant: currentChristmasVariant,
         initialPrefs: {
           ...saved,
-          season: seasonKey,
+          season: currentSeasonKey,
+          christmasVariant: currentChristmasVariant,
           densityScale: initialDensity,
           baseWind: initialWind,
           textureOpacity: initialTexture,
@@ -328,7 +345,17 @@ export function mountAntigravity(options: AntigravityMountOptions = {}): Mounted
           hideNativeSnow,
         },
         onSeasonChange(next) {
-          if (BUILTIN_THEMES[next]) engine?.setTheme(BUILTIN_THEMES[next]);
+          if (BUILTIN_THEMES[next]) {
+            currentSeasonKey = next;
+            engine?.setTheme(resolveTheme(next, currentChristmasVariant));
+          }
+        },
+        onChristmasVariantChange(variant) {
+          if (CHRISTMAS_THEMES[variant]) {
+            currentChristmasVariant = variant;
+            currentSeasonKey = 'christmas';
+            engine?.setTheme(CHRISTMAS_THEMES[variant]);
+          }
         },
         onOptionsChange(opts) {
           engine?.updateOptions(opts);
@@ -356,8 +383,18 @@ export function mountAntigravity(options: AntigravityMountOptions = {}): Mounted
       engine,
       setSeason(next: SeasonKey) {
         if (BUILTIN_THEMES[next]) {
-          engine?.setTheme(BUILTIN_THEMES[next]);
+          currentSeasonKey = next;
+          engine?.setTheme(resolveTheme(next, currentChristmasVariant));
           panel?.syncSeason(next);
+        }
+      },
+      setChristmasVariant(variant: ChristmasVariant) {
+        if (CHRISTMAS_THEMES[variant]) {
+          currentChristmasVariant = variant;
+          currentSeasonKey = 'christmas';
+          engine?.setTheme(CHRISTMAS_THEMES[variant]);
+          panel?.syncSeason('christmas');
+          panel?.syncChristmasVariant(variant);
         }
       },
       updateOptions(opts: Partial<EngineConfig>) {
@@ -390,7 +427,7 @@ export function mountAntigravity(options: AntigravityMountOptions = {}): Mounted
 
     w.__FOUR_SEASONS__ = controller;
     console.log(
-      `%c[Four-Seasons] 已挂载 (${BUILTIN_THEMES[seasonKey].name}) · 可点击右下角悬浮按钮或按 Ctrl+Alt+S 切换季节与调节参数`,
+      `%c[Four-Seasons] 已挂载 (${initialTheme.name}) · 可点击右下角悬浮按钮或按 Ctrl+Alt+S 切换主题`,
       'color: #a3e635; font-weight: bold;'
     );
     return controller;

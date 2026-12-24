@@ -35,6 +35,17 @@
       color: #ffffff;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
+    .season-btn[data-mode="christmas"].active {
+      background: linear-gradient(90deg, rgba(22, 108, 72, 0.42), rgba(185, 76, 60, 0.3));
+      color: #fef3c7;
+      box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.28);
+    }
+    .xmas-sub-btn { transition: all 0.2s ease; }
+    .xmas-sub-btn.active {
+      background: rgba(253, 224, 152, 0.16);
+      color: #fef3c7;
+      box-shadow: inset 0 0 0 1px rgba(253, 224, 152, 0.32);
+    }
 
     .input-outer-shell {
       position: relative;
@@ -105,10 +116,10 @@
   </style>
 </head>
 <body class="flex flex-col items-center justify-between min-h-screen relative">
-  <!-- 顶部居中：四季切换胶囊（默认春季） -->
-  <header class="fixed top-4 left-1/2 -translate-x-1/2 z-40 max-w-[94vw]">
+  <!-- 顶部居中：四季 + 圣诞限定切换胶囊 -->
+  <header class="fixed top-4 left-1/2 -translate-x-1/2 z-40 max-w-[94vw] flex flex-col items-center gap-2">
     <nav class="glass-surface rounded-full p-1 flex items-center gap-0.5 overflow-x-auto max-w-full">
-      <button data-mode="spring" class="season-btn active px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-slate-100 whitespace-nowrap cursor-pointer">
+      <button data-mode="spring" class="season-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-slate-100 whitespace-nowrap cursor-pointer">
         春 · 盎然
       </button>
       <button data-mode="summer" class="season-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-slate-100 whitespace-nowrap cursor-pointer">
@@ -120,7 +131,25 @@
       <button data-mode="winter" class="season-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-400 hover:text-slate-100 whitespace-nowrap cursor-pointer">
         冬 · 寒霜
       </button>
+      <button data-mode="christmas" class="season-btn active px-3.5 py-1.5 rounded-full text-xs font-medium text-amber-200/80 hover:text-amber-100 whitespace-nowrap cursor-pointer">
+        🎄 圣诞 · 限定
+      </button>
     </nav>
+
+    <div id="xmasSubNav" class="glass-surface rounded-full p-1 flex items-center gap-0.5 overflow-x-auto max-w-full border-amber-200/15">
+      <button data-xmas="pine" class="xmas-sub-btn active px-3 py-1 rounded-full text-[11.5px] font-medium text-slate-400 hover:text-amber-100 whitespace-nowrap cursor-pointer">
+        🎄 圣诞松灯
+      </button>
+      <button data-xmas="hearth" class="xmas-sub-btn px-3 py-1 rounded-full text-[11.5px] font-medium text-slate-400 hover:text-amber-100 whitespace-nowrap cursor-pointer">
+        🕯️ 暖炉姜饼
+      </button>
+      <button data-xmas="starfall" class="xmas-sub-btn px-3 py-1 rounded-full text-[11.5px] font-medium text-slate-400 hover:text-amber-100 whitespace-nowrap cursor-pointer">
+        ❄️ 平安星雪
+      </button>
+      <button data-xmas="aurora" class="xmas-sub-btn px-3 py-1 rounded-full text-[11.5px] font-medium text-slate-400 hover:text-amber-100 whitespace-nowrap cursor-pointer">
+        🌌 极光驯鹿
+      </button>
+    </div>
   </header>
 
   <!-- 右上角：默认折叠的参数调节抽屉 -->

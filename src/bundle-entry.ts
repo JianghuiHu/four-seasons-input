@@ -1,13 +1,28 @@
-import { SeasonsEngine, BUILTIN_THEMES, springTheme, summerTheme, autumnTheme, winterTheme } from './index';
+import {
+  SeasonsEngine,
+  BUILTIN_THEMES,
+  CHRISTMAS_THEMES,
+  CHRISTMAS_VARIANTS,
+  createChristmasTheme,
+  springTheme,
+  summerTheme,
+  autumnTheme,
+  winterTheme,
+  christmasTheme,
+} from './index';
 import { mountAntigravity, detectSeasonByMonth } from './adapters/AntigravityAdapter';
 
 export {
   SeasonsEngine,
   BUILTIN_THEMES,
+  CHRISTMAS_THEMES,
+  CHRISTMAS_VARIANTS,
+  createChristmasTheme,
   springTheme,
   summerTheme,
   autumnTheme,
   winterTheme,
+  christmasTheme,
   mountAntigravity,
   detectSeasonByMonth,
 };

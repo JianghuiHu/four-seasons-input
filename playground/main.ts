@@ -1,4 +1,4 @@
-import { SeasonsEngine, BUILTIN_THEMES } from '../src/index';
+import { SeasonsEngine, BUILTIN_THEMES, CHRISTMAS_THEMES, type ChristmasVariant } from '../src/index';
 
 type SeasonKey = keyof typeof BUILTIN_THEMES;
 
@@ -9,9 +9,12 @@ const toastSpinner = document.getElementById('toastSpinner')!;
 const toastText = document.getElementById('toastText')!;
 const sendIcon = document.getElementById('sendIcon')!;
 const stopIcon = document.getElementById('stopIcon')!;
+const xmasSubNav = document.getElementById('xmasSubNav')!;
+
+let currentChristmasVariant: ChristmasVariant = 'pine';
 
 const engine = new SeasonsEngine(inputOuterShell, {
-  theme: BUILTIN_THEMES.spring,
+  theme: CHRISTMAS_THEMES[currentChristmasVariant],
   densityScale: 1.0,
   baseWind: 0.3,
   textureOpacity: 0.78,
@@ -64,14 +67,33 @@ function setThinkingState(active: boolean, promptText = '') {
   }
 }
 
-// 顶部四季切换胶囊
+// 顶部四季 + 圣诞切换胶囊
 const seasonBtns = document.querySelectorAll<HTMLButtonElement>('.season-btn');
+const xmasSubBtns = document.querySelectorAll<HTMLButtonElement>('.xmas-sub-btn');
+
 seasonBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     const mode = btn.dataset.mode as SeasonKey;
     if (!mode || !BUILTIN_THEMES[mode]) return;
     seasonBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
-    engine.setTheme(BUILTIN_THEMES[mode]);
+    xmasSubNav.classList.toggle('hidden', mode !== 'christmas');
+    if (mode === 'christmas') {
+      engine.setTheme(CHRISTMAS_THEMES[currentChristmasVariant]);
+    } else {
+      engine.setTheme(BUILTIN_THEMES[mode]);
+    }
+  });
+});
+
+xmasSubBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const variant = btn.dataset.xmas as ChristmasVariant;
+    if (!variant || !CHRISTMAS_THEMES[variant]) return;
+    currentChristmasVariant = variant;
+    xmasSubBtns.forEach((b) => b.classList.toggle('active', b.dataset.xmas === variant));
+    seasonBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === 'christmas'));
+    xmasSubNav.classList.remove('hidden');
+    engine.setTheme(CHRISTMAS_THEMES[variant]);
   });
 });
 
